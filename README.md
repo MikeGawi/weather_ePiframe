@@ -1,10 +1,12 @@
 <img src="https://github.com/MikeGawi/weather_ePiframe/blob/master/assets/weather.png" width="800">
 
+<img src="https://github.com/MikeGawi/weather_ePiframe/blob/master/assets/details-chart.png" width="800">
+
 # Weather_ePiframe
 
 <img src="https://raw.githubusercontent.com/MikeGawi/weather_ePiframe/badges/tests.svg" alt="tests"> <img src="https://raw.githubusercontent.com/MikeGawi/weather_ePiframe/badges/coverage.svg" alt="coverage"> <img src="https://raw.githubusercontent.com/MikeGawi/weather_ePiframe/badges/ruff.svg" alt="ruff"> <img src="https://raw.githubusercontent.com/MikeGawi/weather_ePiframe/badges/mypy.svg" alt="mypy"> <img src="https://raw.githubusercontent.com/MikeGawi/weather_ePiframe/badges/epiframe.svg" alt="ePiframe">
 
-Shows the weather now, the next hours and days, a meteogram, the air quality, the pollen and the UV index in tiles on
+Shows the weather now, the next hours and days, meteograms, the air quality, the pollen and the UV index in tiles on
 [ePiframe](https://github.com/MikeGawi/ePiframe). The data come from [Open-Meteo](https://open-meteo.com/): no
 account, no API key.
 
@@ -32,6 +34,8 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   | *Air quality* | the European Air Quality Index and its level (marked from *poor*); with room PM2.5 and PM10 | |
   | *Pollen* | the plants in flower now and their levels, the highest first | *Plants*: any of alder, birch, grass, mugwort, olive, ragweed |
   | *UV index* | the UV index now and its level (marked from *high*); with room today's highest | |
+  | *Weather details* | a big icon and the weather in words, the temperature with one decimal and the humidity, the pressure, sunrise and sunset; what doesn't fit goes (first the sun, then the pressure) | |
+  | *Meteogram with axes* | panels one below the other, each with an axis on both sides: the temperature with the dew point (dashed, the room between them dotted), the precipitation (bars, snow hatched) with the humidity, the pressure in hPa and mm Hg (imperial: inHg), the wind with the gusts in km/h and m/s (imperial: mph and knots); the days and the hours above, dashed lines every 3 hours (6 or 12 in a longer one), the night dotted | *Panels*: any of temperature, precipitation, pressure, wind (default the first three); *Hours*: 24-168 (default 72) |
 
   The kinds with settings can be placed more than once: e.g. the next 3 days in one tile and a week in another, or a
   meteogram of the temperature and one of the air.
@@ -48,7 +52,7 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
 * The weather is read every `refresh_minutes` (30 by default) and at midnight; a change is put on the photo without
   a new photo, within the working hours, not more often than `overlay_interval` of ePiframe; a small change on a black
   and white Waveshare panel gets a partial refresh. Two requests a refresh: about a hundred a day, far below the free
-  limit of Open-Meteo (10,000 a day).
+  limit of Open-Meteo (10,000 a day; a request of many values counts as a few).
 * Without the internet the last data are shown, with "as of 30 Dec 18:00" once they are older than two refreshes. The
   problem is shown at once on the *Diagnostics* page of the WebUI, in `epiframe doctor` and in the problem entity of
   Home Assistant, and comes to the Telegram chat of `notify_chat_id` when it has lasted an hour.

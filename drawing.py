@@ -213,7 +213,9 @@ class Entry:
 
 
 class WeatherPainter:
-    """Draws one tile of a kind."""
+    """Draws one tile of a kind (of :data:`kinds`: a method ``_<kind>``)."""
+
+    kinds: tuple[str, ...] = KINDS
 
     def __init__(self, tile: Tile, context: Context) -> None:
         self.tile = tile
@@ -230,7 +232,7 @@ class WeatherPainter:
         """Draw the tile of ``kind`` (with its settings in ``tile.settings``)."""
         self.paint.card()
         box = self._note(self.paint.inner)
-        known = kind in KINDS
+        known = kind in self.kinds
         draw: Callable[[Box], None] = (
             getattr(self, f"_{kind}") if known else self._no_data
         )
