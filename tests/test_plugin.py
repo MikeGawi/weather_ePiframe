@@ -109,7 +109,7 @@ def test_metadata(plugin: Plugin) -> None:
 
 def test_kinds(plugin: Plugin) -> None:
     kinds = plugin.tile_kinds()
-    assert [kind.key for kind in kinds] == list(DRAWN)
+    assert [kind.key for kind in kinds] == [*DRAWN, "details", "chart"]
     assert all(TileSize.CELLS in kind.sizes for kind in kinds)
     assert kinds == list(KINDS)
 

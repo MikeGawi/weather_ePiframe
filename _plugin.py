@@ -28,6 +28,8 @@ from epiframe.tiles.model import Tile, TileKind, TileOption, TileSize
 from epiframe.tiles.names import as_of_text
 from epiframe.web.extensions import Action
 
+from .chart import PANELS, ChartPainter
+from .details import DetailsPainter
 from .drawing import PLANTS, SERIES_KEYS, Context, WeatherPainter
 from .levels import phrases
 from .openmeteo import Place, Weather, air_request, forecast_request, same
@@ -108,7 +110,31 @@ KINDS = (
         ),
     ),
     TileKind("uv", "UV index", ALL),
+    TileKind("details", "Weather details", ALL),
+    TileKind(
+        "chart",
+        "Meteogram with axes",
+        ALL,
+        (
+            TileOption(
+                "panels",
+                "Panels",
+                ",".join(PANELS[:3]),
+                PANELS,
+                multiple=True,
+                help="temperature with the dew point, precipitation with the "
+                "humidity, pressure, wind with the gusts",
+            ),
+            TileOption("hours", "Hours", "72", ("24", "48", "72", "96", "120", "168")),
+        ),
+    ),
 )
+
+
+PAINTERS: dict[str, type[WeatherPainter]] = {
+    "details": DetailsPainter,
+    "chart": ChartPainter,
+}
 
 
 class Plugin(PluginBase):
@@ -237,7 +263,8 @@ class Plugin(PluginBase):
 
     def draw_tile(self, tile: Tile) -> None:
         context = self._context(_now(), tile.language)
-        WeatherPainter(tile, context).draw(tile.kind)
+        painter = PAINTERS.get(tile.kind, WeatherPainter)
+        painter(tile, context).draw(tile.kind)
 
     # ----------------------------------------------------------------- action
 
