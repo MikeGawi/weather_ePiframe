@@ -9,9 +9,12 @@ drawn in the tiles placed on the *Tiles* page: one kind of tile for each view
 (:meth:`Plugin.tile_kinds`), some with settings of their own (how many days,
 the series of the meteogram). Without the internet the kept data are drawn,
 with "as of" once they are older than two refreshes, and the problem is
-reported to ePiframe.
+reported to ePiframe. The air now (European AQI, PM2.5, PM10) is also in sensors
+of the frame in Home Assistant (:meth:`Plugin.sensors`, ePiframe 2.7 with
+``use_mqtt``).
 """
 
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -30,13 +33,14 @@ from epiframe.web.extensions import Action
 
 from .chart import PANELS, ChartPainter
 from .details import DetailsPainter
-from .drawing import PLANTS, SERIES_KEYS, Context, WeatherPainter
+from .drawing import PLANTS, SERIES_KEYS, Context, WeatherPainter, air_values
 from .levels import phrases
 from .openmeteo import Place, Weather, air_request, forecast_request, same
 
 if TYPE_CHECKING:
     import requests
 
+    from epiframe.plugins.sensors import Sensor
     from epiframe.service.frame import Frame
 
 FORECAST_FILE = "forecast.json"
@@ -44,6 +48,7 @@ AIR_FILE = "air.json"
 MIDNIGHT = "0:00"  # "today" moves
 SHORTEST = 10  # refresh_minutes: Open-Meteo has new values every 15 minutes
 ALL = (TileSize.SMALL, TileSize.WIDE, TileSize.LARGE, TileSize.STRIP, TileSize.CELLS)
+DENSITY = "µg/m³"  # of the PM sensors
 COUNTS = ("auto", *(str(number) for number in range(1, 17)))
 
 
@@ -237,15 +242,19 @@ class Plugin(PluginBase):
             raise error
         self.report_success()
 
+    def _weather(self) -> Weather:
+        forecast, air = self._kept()
+        return Weather.read(forecast, air)
+
     def _context(self, now: datetime, language: str) -> Context:
         forecast = self._cache(FORECAST_FILE).read()
-        air = self._cache(AIR_FILE).read()
-        weather = Weather.read(
-            forecast.data if forecast else None, air.data if air else None
-        )
         fetched = forecast.fetched if forecast else None
         return Context(
-            weather, now, self.metric, phrases(language), self._note(fetched, now)
+            self._weather(),
+            now,
+            self.metric,
+            phrases(language),
+            self._note(fetched, now),
         )
 
     def _note(self, fetched: datetime | None, now: datetime) -> str | None:
@@ -281,4 +290,39 @@ class Plugin(PluginBase):
                 "bi bi-cloud-sun",
                 description="Read the weather again and show it",
             )
+        ]
+
+    # ---------------------------------------------------------- Home Assistant
+
+    def air_now(self, name: str) -> float | None:
+        """The value ``name`` of the air now (``None``: no data for now)."""
+        values = air_values(self._weather(), _now())
+        return values.get(name) if values else None
+
+    def sensors(self) -> list["Sensor"]:
+        # imported here: ePiframe 2.7.0a1 has no sensors and still loads the plugin
+        from epiframe.plugins.sensors import Sensor  # noqa: PLC0415
+
+        def reader(name: str) -> Callable[[], float | None]:
+            return lambda: self.air_now(name)
+
+        return [
+            Sensor(
+                "european_aqi",
+                "Outdoor air quality (European AQI)",
+                reader("european_aqi"),
+                device_class="aqi",
+                state_class="measurement",
+            ),
+            *(
+                Sensor(
+                    key,
+                    f"Outdoor {name}",
+                    reader(key),
+                    unit=DENSITY,
+                    device_class=key.replace("_", ""),
+                    state_class="measurement",
+                )
+                for key, name in (("pm2_5", "PM2.5"), ("pm10", "PM10"))
+            ),
         ]
