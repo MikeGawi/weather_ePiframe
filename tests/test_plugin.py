@@ -298,3 +298,27 @@ def test_action_error(plugin: Plugin, requests_mock: requests_mocking.Mocker) ->
         action.run()
 
     frame.overlays.assert_not_called()
+
+
+def test_sensors(plugin: Plugin, api: requests_mocking.Mocker) -> None:
+    sensors = {sensor.key: sensor for sensor in plugin.sensors()}
+    assert list(sensors) == ["european_aqi", "pm2_5", "pm10"]
+    assert sensors["pm2_5"].name == "Outdoor PM2.5"
+    assert sensors["pm2_5"].unit == "µg/m³"
+    assert sensors["pm2_5"].device_class == "pm25"
+    assert sensors["pm10"].device_class == "pm10"
+    assert sensors["european_aqi"].device_class == "aqi"
+    assert {sensor.state_class for sensor in sensors.values()} == {"measurement"}
+    # nothing read yet
+    assert [sensor.value() for sensor in sensors.values()] == [None, None, None]
+
+    plugin.update()
+    assert [sensor.value() for sensor in sensors.values()] == [37, 11.4, 14.5]
+
+
+def test_sensors_of_old_air(
+    plugin: Plugin, api: requests_mocking.Mocker, now: list[datetime]
+) -> None:
+    plugin.update()
+    now[0] += timedelta(hours=3)  # the hour of the forecast of the air
+    assert plugin.air_now("pm2_5") == 5 + 17 % 20

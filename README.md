@@ -58,6 +58,9 @@ This plugin has been created with the [ePiframe_plugin](https://github.com/MikeG
   Home Assistant, and comes to the Telegram chat of `notify_chat_id` when it has lasted an hour.
 * *Tools → Refresh Weather* in the WebUI (also `/weather` in the Telegram bot and `/api/action=weather`) reads the
   weather at once and shows it: an error says what is wrong.
+* With Home Assistant on in ePiframe (`[Home Assistant] use_mqtt`, ePiframe 2.7) the frame's device gets the sensors
+  *Outdoor air quality (European AQI)*, *Outdoor PM2.5* and *Outdoor PM10* (µg/m³): the air now, read once a minute
+  from the kept data, *unknown* without them. They go when the plugin is disabled.
 
 **_NOTE_** - the plugin is independent from the weather stamp of ePiframe (`[Weather]`, OpenWeather with a key): use
 either or both. Only the place (`lat`, `lon`) is shared when the plugin has none of its own.
